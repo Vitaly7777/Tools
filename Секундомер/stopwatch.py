@@ -1,16 +1,106 @@
 import sys
+from pathlib import Path
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
     QApplication, QWidget, QLabel,
-    QPushButton, QVBoxLayout, QHBoxLayout, QListWidget
+    QPushButton, QVBoxLayout, QHBoxLayout, QListWidget,
+    QDialog, QTextBrowser
 )
 from PySide6.QtGui import QFont
+
+
+class HelpDialog(QDialog):
+    """Диалоговое окно справки (README)"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Справка")
+        self.resize(800, 600)
+        self.setMinimumSize(400, 300)
+
+        layout = QVBoxLayout(self)
+
+        self.browser = QTextBrowser()
+        self.browser.setOpenExternalLinks(True)
+        self.browser.setFont(QFont("Segoe UI", 10))
+        self.browser.document().setDefaultStyleSheet("""
+            h1 { font-size: 22px; color: #1f4e79; margin-top: 12px; }
+            h2 { font-size: 18px; color: #2e75b6; margin-top: 10px; }
+            h3 { font-size: 15px; color: #2e75b6; }
+            p  { line-height: 1.4; }
+            code { background-color: #f3f3f3; font-family: Consolas, monospace; }
+            pre  { background-color: #f3f3f3; padding: 8px; }
+            a { color: #0563c1; }
+        """)
+        layout.addWidget(self.browser)
+
+        close_btn = QPushButton("Закрыть")
+        close_btn.clicked.connect(self.accept)
+        layout.addWidget(close_btn, alignment=Qt.AlignRight)
+
+        self._load_readme()
+
+    def _load_readme(self):
+        readme_path = Path(__file__).parent / "readme.md"
+        if not readme_path.exists():
+            self.browser.setPlainText(f"Файл справки не найден:\n{readme_path}")
+            return
+        try:
+            text = readme_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            text = readme_path.read_text(encoding="cp1251")
+        except Exception as exc:
+            self.browser.setPlainText(f"Не удалось прочитать справку:\n{exc}")
+            return
+        self.browser.setMarkdown(text)
+
+
+class HelpLabel(QLabel):
+    """Кликабельная метка «?» для вызова справки."""
+
+    def __init__(self, parent=None):
+        super().__init__("?", parent)
+        self.setAlignment(Qt.AlignCenter)
+        self.setMinimumSize(24, 24)
+        self.setMaximumSize(24, 24)
+        self.setStyleSheet(
+            "HelpLabel {"
+            "    border: 1px solid #999;"
+            "    border-radius: 12px;"
+            "    background-color: #f0f0f0;"
+            "    color: #333;"
+            "    font-size: 14px;"
+            "    font-weight: bold;"
+            "}"
+            "HelpLabel:hover {"
+            "    background-color: #e0e0ff;"
+            "    border-color: #666;"
+            "}"
+        )
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.show_help()
+        super().mousePressEvent(event)
+
+    def show_help(self):
+        if not hasattr(self.parent(), '_help_dialog') or self.parent()._help_dialog is None:
+            self.parent()._help_dialog = HelpDialog(self.parent())
+            self.parent()._help_dialog.finished.connect(
+                lambda: setattr(self.parent(), "_help_dialog", None)
+            )
+        self.parent()._help_dialog.show()
+        self.parent()._help_dialog.raise_()
+        self.parent()._help_dialog.activateWindow()
 
 class Stopwatch(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Секундомер")
-        self.setFixedSize(350, 400)
+        self.resize(350, 400)
+
+        # Путь к скрипту для открытия readme.md
+        self.script_dir = Path(__file__).parent
 
         # Состояние: прошедшие миллисекунды
         self.elapsed_ms = 0
@@ -28,6 +118,10 @@ class Stopwatch(QWidget):
 
     def init_ui(self):
         layout = QVBoxLayout()   
+
+        # Кнопка справки "?"
+        self.help_btn = HelpLabel(self)
+        layout.addWidget(self.help_btn, alignment=Qt.AlignRight)
 
         # Элементы интерфейса
         self.time_label = QLabel("00:00:00.0")
