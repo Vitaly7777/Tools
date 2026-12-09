@@ -140,7 +140,7 @@ class Stopwatch(QWidget):
         btn_layout.addWidget(self.lap_button)
         self.reset_button = QPushButton("Сброс")
         btn_layout.addWidget(self.reset_button)
-        self.copy_button = QPushButton("Копи.круги")   # новая кнопка
+        self.copy_button = QPushButton("Скопировать")   # новая кнопка
         self.copy_button.setEnabled(False)     # активна только когда есть круги
         btn_layout.addWidget(self.copy_button)               # добавляем в ряд
 
