@@ -72,13 +72,13 @@ class Stopwatch(QDialog):
         super().__init__(parent)
 
         self.setWindowTitle("Секундомер")
-        self.setMinimumSize(520, 420)
-        self.resize(520, 420)
+        self.setMinimumSize(340, 300)
         self.setWindowFlags(
             Qt.Window
             | Qt.WindowStaysOnTopHint
             | Qt.WindowCloseButtonHint
             | Qt.WindowMinimizeButtonHint
+            | Qt.WindowMaximizeButtonHint
         )
         self.setWindowModality(Qt.NonModal)
 
@@ -98,49 +98,75 @@ class Stopwatch(QDialog):
 
     def init_ui(self):
         layout = QVBoxLayout(self)
+        layout.setSpacing(4)
+        layout.setContentsMargins(8, 4, 8, 8)
 
         header_layout = QHBoxLayout()
         header_layout.addStretch()
-        self.help_button = QPushButton("О программе")
-        self.help_button.setToolTip("Открыть readme.md (F1)")
+        self.help_button = QPushButton("?")
+        self.help_button.setToolTip("О программе (F1)")
         self.help_button.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.help_button.setAutoDefault(False)
         self.help_button.setDefault(False)
         self.help_button.setFocusPolicy(Qt.NoFocus)
+        self.help_button.setStyleSheet(
+            "QPushButton { "
+            "border-radius: 50%; "
+            "min-width: 28px; "
+            "min-height: 28px; "
+            "max-width: 28px; "
+            "max-height: 28px; "
+            "font-size: 16px; "
+            "font-weight: bold; "
+            "}"
+        )
         self.help_button.clicked.connect(self.on_help_clicked)
         header_layout.addWidget(self.help_button)
         layout.addLayout(header_layout)
 
         self.time_label = QLabel("00:00:00.0")
         self.time_label.setAlignment(Qt.AlignCenter)
-        self.time_label.setFont(QFont("Consolas", 30, QFont.Bold))
+        self.time_label.setFont(QFont("Consolas", 24, QFont.Bold))
         layout.addWidget(self.time_label)
 
         btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(6)
 
         self.start_button = QPushButton("Старт")
         self.start_button.setToolTip("Старт / Стоп (S)")
         self.start_button.setAutoDefault(False)
         self.start_button.setDefault(False)
+        self.start_button.setStyleSheet(
+            "QPushButton { padding: 4px 10px; font-size: 12px; min-width: 70px; }"
+        )
         btn_layout.addWidget(self.start_button)
 
-        self.lap_button = QPushButton("Круг")
-        self.lap_button.setToolTip("Записать круг (L)")
+        self.lap_button = QPushButton("Этап")
+        self.lap_button.setToolTip("Записать этап (L)")
         self.lap_button.setEnabled(False)
         self.lap_button.setAutoDefault(False)
         self.lap_button.setDefault(False)
+        self.lap_button.setStyleSheet(
+            "QPushButton { padding: 4px 10px; font-size: 12px; min-width: 70px; }"
+        )
         btn_layout.addWidget(self.lap_button)
 
         self.reset_button = QPushButton("Сброс")
         self.reset_button.setToolTip("Сброс (R)")
         self.reset_button.setAutoDefault(False)
         self.reset_button.setDefault(False)
+        self.reset_button.setStyleSheet(
+            "QPushButton { padding: 4px 10px; font-size: 12px; min-width: 70px; }"
+        )
         btn_layout.addWidget(self.reset_button)
 
-        self.copy_button = QPushButton("Копировать круги")
+        self.copy_button = QPushButton("Копировать")
         self.copy_button.setEnabled(False)
         self.copy_button.setAutoDefault(False)
         self.copy_button.setDefault(False)
+        self.copy_button.setStyleSheet(
+            "QPushButton { padding: 4px 10px; font-size: 12px; min-width: 70px; }"
+        )
         btn_layout.addWidget(self.copy_button)
 
         self.start_button.clicked.connect(self.start_stop)
@@ -210,8 +236,13 @@ class Stopwatch(QDialog):
         if self.running:
             self.elapsed_ms += self.clock.elapsed()
             self.timer.stop()
+            # Автоматически добавляем этап при остановке
+            self.lap_count += 1
+            lap_text = f"Этап {self.lap_count}: {self.format_time(self.elapsed_ms)}"
+            self.lap_list.insertItem(0, lap_text)
+            self.copy_button.setEnabled(True)
             self.start_button.setText("Старт")
-            self.lap_button.setEnabled(self.elapsed_ms > 0)
+            self.lap_button.setEnabled(False)
         else:
             self.clock.restart()
             self.timer.start()
@@ -246,7 +277,7 @@ class Stopwatch(QDialog):
         if elapsed <= 0:
             return
         self.lap_count += 1
-        lap_text = f"Круг {self.lap_count}: {self.format_time(elapsed)}"
+        lap_text = f"Этап {self.lap_count}: {self.format_time(elapsed)}"
         self.lap_list.insertItem(0, lap_text)
         self.copy_button.setEnabled(True)
 
@@ -265,7 +296,7 @@ class Stopwatch(QDialog):
             self.elapsed_ms += self.clock.elapsed()
             self.running = False
             self.start_button.setText("Старт")
-            self.lap_button.setEnabled(self.elapsed_ms > 0)
+            self.lap_button.setEnabled(False)
         super().closeEvent(event)
 
 
