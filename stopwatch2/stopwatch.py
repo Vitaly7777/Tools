@@ -111,13 +111,22 @@ class Stopwatch(QDialog):
         self.help_button.setFocusPolicy(Qt.NoFocus)
         self.help_button.setStyleSheet(
             "QPushButton { "
-            "border-radius: 50%; "
+            "border-radius: 14px; "
             "min-width: 28px; "
             "min-height: 28px; "
             "max-width: 28px; "
             "max-height: 28px; "
             "font-size: 16px; "
             "font-weight: bold; "
+            # "background-color: #2196F3; "
+            "color: black; "
+            "border: 2px solid white; "
+            "}"
+            # "QPushButton:hover { "
+            # "background-color: #1976D2; "
+            # "}"
+            # "QPushButton:pressed { "
+            # "background-color: #0D47A1; "
             "}"
         )
         self.help_button.clicked.connect(self.on_help_clicked)
